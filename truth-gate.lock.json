@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/BenFrohman/spec-to-ci-hardware-lean",
+  "paper_path": "paper/main.tex",
+  "paper_sha256": "df92cd360457c7ea12147ba843ad6bb70c489f9db950b1e4a6a5b864013a7c56",
+  "formal_claim_sha256": "483345895cb25d9642b3702d12f06c3c7a2304a16612941dad7859fbca3d6499",
+  "paper_claim_sha256": "fa937f6e84b324eaed0e4fde90f10713c2ed9c04c1ef6b840e7f7c1875013719",
+  "toolchain": "leanprover/lean4:v4.26.0",
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "locked_by": "Benjamin Stanley Frohman",
+  "locked_on": "2026-12-27",
+  "status": "locked"
+}

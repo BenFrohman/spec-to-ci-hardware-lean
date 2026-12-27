@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this hardware specification, firmware, or formal verification suite, please cite it as below."
+type: software
+title: "Spec-to-CI Verified Electro-Mechanical Actuator: Parametric CAD, Schematic Netlist, Embedded C Firmware, and Machine-Checked Safety Proofs in Lean 4"
+version: "1.0.0"
+date-released: "2026-12-27"
+license: Apache-2.0
+repository-code: "https://github.com/BenFrohman/spec-to-ci-hardware-lean"
+url: "https://github.com/BenFrohman/spec-to-ci-hardware-lean"
+authors:
+  - family-names: "Frohman"
+    given-names: "Benjamin Stanley"
+    orcid: "https://orcid.org/0009-0006-7068-3718"
+    email: "frohmanbenjamin@gmail.com"
+keywords:
+  - "Lean 4"
+  - "formal verification"
+  - "electro-mechanical actuator"
+  - "OpenSCAD"
+  - "embedded C11"
+  - "H-bridge safety FSM"
+  - "spec-to-CI"

@@ -1,0 +1,21 @@
+name = "spec-to-ci-hardware-lean"
+version = "1.0.0"
+defaultTargets = ["HardwareCert"]
+
+[[require]]
+name = "lean4checker"
+git = "https://github.com/leanprover/lean4checker.git"
+rev = "v4.26.0"
+
+[[lean_lib]]
+name = "HardwareCert"
+roots = [
+  "HardwareCert",
+  "HardwareCert.Spec",
+  "HardwareCert.CadClearance",
+  "HardwareCert.ElectricalBudget",
+  "HardwareCert.SafetyFSM",
+  "HardwareCert.ControlBounds",
+  "HardwareCert.Semantics",
+  "HardwareCert.VerifyAxioms"
+]

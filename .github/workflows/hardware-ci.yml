@@ -1,0 +1,38 @@
+name: Hardware & Firmware CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  hardware-ci:
+    name: OpenSCAD CAD, Netlist ERC/BOM, C11 Firmware, and Differential Simulation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenSCAD, gcc, and pytest
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openscad gcc
+          python -m pip install --upgrade pytest
+
+      - name: Verify parametric OpenSCAD CAD clearances and ASCII STL export
+        run: python3 scripts/verify_cad.py
+
+      - name: Verify schematic netlist ERC, BOM derating, and thermal budget
+        run: python3 scripts/verify_eda.py
+
+      - name: Compile C11 firmware and simulator with -Wall -Wextra -Werror
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -O2 firmware/safety_fsm.c firmware/controller.c sim/test_harness.c -o sim/test_harness
+          ./sim/test_harness
+
+      - name: Run full hardware, fault-injection, and 1,000-trace differential pytest suite
+        run: pytest -v tests/test_hardware_ci.py

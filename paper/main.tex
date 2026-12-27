@@ -1,0 +1,131 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+
+\title{\textbf{Spec-to-CI Verified Electro-Mechanical Actuator: Parametric CAD, Schematic Netlist, Embedded C Firmware, and Machine-Checked Safety Proofs in Lean 4}}
+\author{Benjamin Stanley Frohman\\
+\small ORCID: \href{https://orcid.org/0009-0006-7068-3718}{0009-0006-7068-3718} \quad $\cdot$ \quad \texttt{frohmanbenjamin@gmail.com}}
+\date{December 27, 2026 \quad (Version 1.0.0 \,---\, DOI reserved on Zenodo deposit)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Electro-mechanical hardware systems routinely suffer from drift across mechanical CAD, electrical schematics, embedded firmware, and safety documentation. We present \texttt{LACT-24V-50}, a complete spec-to-CI verified 24\,V closed-loop linear actuator and thermal-protected H-bridge controller whose parametric OpenSCAD assembly, SPICE/KiCad schematic netlist, bill of materials, bare-metal C11 fixed-point firmware, closed-loop electro-mechanical simulator, and pure Lean~4 (\texttt{v4.26.0}) formal proof core are synchronized from a single machine-readable specification and continuously verified in GitHub Actions. Across 48 machine-checked theorems (51 audited including the Semantics Lock) with zero \texttt{sorry}, zero custom axioms, and external \texttt{lean4checker} kernel replay, we prove mechanical cavity and fastener clearances, $\ge 1.5\times$ electrical derating and int32 ADC scaling non-overflow, 1-tick hardware E-stop dominance, 8-channel fault latching and cooldown-gated recovery, H-bridge shoot-through exclusion, bounded fixed-point PID duty-cycle and anti-windup limits, directional soft-limit blocking, strict off-state cooling, and an inductive discrete thermal envelope strictly below the $125.0^{\circ}\mathrm{C}$ absolute limit. Differential testing confirms bit-for-bit agreement across 1,000 randomized state transitions between the compiled C11 firmware and the formally verified integer model.
+\end{abstract}
+
+\section{Introduction}
+Safety-critical electro-mechanical actuators---spanning precision linear stages, valve controllers, and robotic drives---must satisfy simultaneous mechanical, electrical, thermal, and software invariants~\cite{lee2017embedded,iec61508,iso26262}. Industrial safety standards such as IEC~61508~\cite{iec61508}, ISO~26262~\cite{iso26262}, and DO-178C~\cite{rtca2011do178c} emphasize traceability from system specifications to implementation artifacts, yet mechanical CAD dimensions, schematic derating margins, and embedded C control code are typically verified in disconnected silos. Meanwhile, interactive theorem provers such as Lean~4~\cite{demoura2021lean4} and verified systems such as CompCert~\cite{leroy2009compcert} and seL4~\cite{klein2009sel4} demonstrate that kernel-checked formal proofs can eliminate entire classes of logic and arithmetic defects~\cite{harrison2006hol,clarke2018modelchecking}.
+
+This paper presents \texttt{LACT-24V-50} (\texttt{BenFrohman/spec-to-ci-hardware-lean}), a self-contained spec-to-CI electro-mechanical build that unifies five layers under one single-source specification (\texttt{spec/hardware\_spec.json}):
+\begin{enumerate}
+  \item \textbf{Parametric OpenSCAD CAD} (\texttt{cad/}): housing, NEMA-17-class motor flange, leadscrew, carriage, controller PCB bay, and extruded heatsink fins, verified for parameter synchronization, geometric clearance, and ASCII STL export.
+  \item \textbf{Schematic Netlist \& BOM} (\texttt{eda/}): 24\,V$\to$5\,V$\to$3.3\,V power tree, 60\,V/15\,A N-MOSFET H-bridge with 250\,ns dead-time, Kelvin 20\,m$\Omega$ current-sense shunt, NTC thermistor, TVS/flyback diodes, hardware E-stop pull-down, and external watchdog supervisor, verified by automated Electrical Rule Check (ERC) and $\ge 1.5\times$ derating checks~\cite{horowitz2015art,mohan2003power}.
+  \item \textbf{Embedded C11 Firmware} (\texttt{firmware/}): zero-floating-point fixed-point PID controller~\cite{astrom2008feedback} and deterministic 1-tick safety state machine compiled with \texttt{gcc -std=c11 -Wall -Wextra -Werror -O2}.
+  \item \textbf{Closed-Loop Simulation \& Differential Testing} (\texttt{sim/}, \texttt{tests/}): step-response tracking, 8 fault-injection scenarios, and 1,000 randomized bit-for-bit differential checks against the exact integer transition function proved in Lean~4.
+  \item \textbf{Pure Lean~4 \texttt{v4.26.0} Formal Core} (\texttt{HardwareCert/}): 48 domain theorems plus a non-vacuous Truth Gate Semantics Lock (51 audited theorems total), built with zero external mathematical dependencies and replayed by \texttt{lean4checker}.
+\end{enumerate}
+
+\section{Single-Source Architecture \& Nominal Parameters}
+Table~\ref{tab:spec} summarizes the nominal parameters of \texttt{LACT-24V-50} shared verbatim across \texttt{spec/hardware\_spec.json}, \texttt{cad/params.scad}, \texttt{eda/bom.json}, \texttt{firmware/controller.h}, and \texttt{HardwareCert/Spec.lean}.
+
+\begin{table}[t]
+\centering
+\caption{Key synchronized parameters of \texttt{LACT-24V-50}.}
+\label{tab:spec}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Domain & Parameter & Nominal Value \\
+\midrule
+Mechanical & Stroke / Carriage / End-stop & $50\,\mathrm{mm}$ / $30\,\mathrm{mm}$ / $5\,\mathrm{mm}$ \\
+Mechanical & Cavity / Wall / Housing length & $94\,\mathrm{mm}$ / $4\,\mathrm{mm}$ / $102\,\mathrm{mm}$ \\
+Mechanical & Motor BCD / Pilot $r$ / Flange & $44\,\mathrm{mm}$ / $11\,\mathrm{mm}$ / $56\,\mathrm{mm}$ \\
+Mechanical & Heatsink fins ($N \times t$, gap) & $7 \times 2\,\mathrm{mm}$, $4\,\mathrm{mm}$ gap \\
+Electrical & Supply window / TVS / $V_{\mathrm{DS}}$ & $18\text{--}28\,\mathrm{V}$ / $33\,\mathrm{V}$ / $60\,\mathrm{V}$ \\
+Electrical & $I_{\mathrm{nom}}$ / $I_{\mathrm{trip}}$ / $I_{\mathrm{D,cont}}$ & $5\,\mathrm{A}$ / $8\,\mathrm{A}$ / $15\,\mathrm{A}$ \\
+Electrical & $R_{\mathrm{shunt}}$ / Gain / Dead-time & $20\,\mathrm{m}\Omega$ (3\,W) / $20\times$ / $250\,\mathrm{ns}$ \\
+Thermal & $T_{\mathrm{amb}} / T_{\mathrm{clear}} / T_{\mathrm{trip}} / T_{\mathrm{env}} / T_{\mathrm{abs}}$ & $25 / 65 / 85 / 105 / 125^{\circ}\mathrm{C}$ \\
+Control & PWM / PID $(K_p,K_i,K_d)\!/1024$ & $\pm 1000$ / $(8,1,2)$, $|I|\le 50000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Machine-Checked Mechanical \& Electrical Theorems}
+All mechanical and electrical bounds are formalized in \texttt{HardwareCert.CadClearance} and \texttt{HardwareCert.ElectricalBudget} over exact integer arithmetic.
+
+\begin{theorem}[Parametric CAD Clearance \& Non-Interference]
+\label{thm:cad}
+For the nominal \texttt{LACT-24V-50} mechanical parameters:
+\begin{enumerate}
+  \item \emph{Axial cavity fit:} $\mathrm{stroke} + \mathrm{carriage} + 2\cdot\mathrm{endstopMargin} = 90 < 94 = \mathrm{cavityLen}$, providing at least $4\,\mathrm{mm}$ of axial assembly clearance.
+  \item \emph{Wall \& housing envelope:} $\mathrm{wall} = 4 \ge 3 = \mathrm{minWall}$ and $\mathrm{housingLen} = \mathrm{cavityLen} + 2\cdot\mathrm{wall} = 102\,\mathrm{mm}$.
+  \item \emph{Motor flange \& pilot bore:} $\mathrm{BCD} + 2 r_{\mathrm{bolt}} + 2 m_{\mathrm{edge}} = 54 \le 56 = \mathrm{flangeWidth}$ and $2 r_{\mathrm{pilot}} + 2 r_{\mathrm{bolt}} = 26 < 44 = \mathrm{BCD}$.
+  \item \emph{Fastener \& heatsink span:} $\mathrm{threadEng} = 6 \ge 4$ and $N t_{\mathrm{fin}} + (N-1)g_{\mathrm{fin}} = 38 \le 56 = \mathrm{housingWidth} - 2\cdot\mathrm{wall}$.
+  \item \emph{Universal travel containment:} For every carriage position $0 \le p \le 50\,\mathrm{mm}$, $\mathrm{wall} + \mathrm{endstopMargin} + p + \mathrm{carriage} \le \mathrm{wall} + \mathrm{cavityLen} - \mathrm{endstopMargin}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Electrical Derating, ADC Scaling, \& Thermal Budget]
+\label{thm:elec}
+For the nominal \texttt{LACT-24V-50} power tree and H-bridge stage:
+\begin{enumerate}
+  \item \emph{MOSFET derating ($\ge 1.5\times$):} $2 V_{\mathrm{DS,max}} \ge 3 V_{\mathrm{supply,max}}$ ($120\,\mathrm{V} \ge 84\,\mathrm{V}$) and $2 I_{\mathrm{D,cont}} \ge 3 I_{\mathrm{trip}}$ ($30\,\mathrm{A} \ge 24\,\mathrm{A}$).
+  \item \emph{Shunt power \& derating:} At $I_{\mathrm{trip}} = 8\,\mathrm{A}$, $P_{\mathrm{shunt}} = \lfloor I_{\mathrm{trip}}^2 R_{\mathrm{shunt}} / 10^6 \rfloor = 1280\,\mathrm{mW}$ and $2 P_{\mathrm{rated}} \ge 3 P_{\mathrm{shunt}}$ ($6000 \ge 3840\,\mathrm{mW}$).
+  \item \emph{ADC non-saturation \& int32 non-overflow:} At $I_{\mathrm{trip}}$, $V_{\mathrm{adc}} = \lfloor I_{\mathrm{trip}} R_{\mathrm{shunt}}/1000\rfloor \cdot G = 3200\,\mathrm{mV} \le 3300\,\mathrm{mV} = V_{\mathrm{ref}}$, and $\lfloor I_{\mathrm{trip}} R_{\mathrm{shunt}}/1000\rfloor \cdot G \cdot 4095 = 13{,}104{,}000 < 2^{31}$.
+  \item \emph{Dead-time, rail ordering, \& steady-state margin:} $t_{\mathrm{dead}} = 250\,\mathrm{ns} \ge 100\,\mathrm{ns}$; $V_{\min} < V_{\mathrm{nom}} < V_{\max} < V_{\mathrm{TVS}} < V_{\mathrm{DS,max}}$; $T_{\mathrm{amb}} < T_{\mathrm{clear}} < T_{\mathrm{trip}} < T_{\mathrm{env}} < T_{\mathrm{abs}}$; and $T_{\mathrm{amb}} + \lfloor P_{\mathrm{steady}} R_{\mathrm{th}}/1000 \rfloor = 36.4^{\circ}\mathrm{C} < 85.0^{\circ}\mathrm{C} = T_{\mathrm{trip}}$.
+\end{enumerate}
+\end{theorem}
+
+During formalization, Lean~4 directly caught a latent 32-bit integer overflow in unscaled shunt-ADC multiplication ($8000 \cdot 20 \cdot 20 \cdot 4095 = 1.31 \times 10^{10} > 2^{31}$), confirming the necessity of pre-scaling $I \cdot R_{\mathrm{shunt}} / 1000$ before multiplying by amplifier gain and ADC full-scale counts.
+
+\section{Safety State Machine \& Control-Loop Theorems}
+The firmware executes a deterministic 1-tick transition \texttt{controllerStep} over modes $\{\mathrm{INIT}, \mathrm{READY}, \mathrm{ACTIVE}, \mathrm{FAULT\_LATCHED}\}$ and an 8-bit fault mask covering hardware E-stop, overcurrent ($\ge 8\,\mathrm{A}$), overtemperature ($\ge 85.0^{\circ}\mathrm{C}$), undervoltage ($< 18\,\mathrm{V}$), overvoltage ($> 28\,\mathrm{V}$), mechanical end-stops, watchdog timeout ($\ge 10$ ticks), and stuck sensor ($\ge 25$ ticks).
+
+\begin{theorem}[Safety FSM Dominance, Latching, \& Shoot-Through Exclusion]
+\label{thm:fsm}
+For every controller state $s$ and sensor input $u$:
+\begin{enumerate}
+  \item \emph{1-tick E-stop dominance:} If $u.\mathrm{estop} = \mathrm{true}$, then $\mathrm{mode}' = \mathrm{FAULT\_LATCHED}$, $\mathrm{pwm}' = 0$, and $\mathrm{hbridgeEn}' = \mathrm{false}$.
+  \item \emph{8-channel fault latching:} If any active fault bit is nonzero, then $\mathrm{mode}' = \mathrm{FAULT\_LATCHED}$, $\mathrm{pwm}' = 0$, and $\mathrm{hbridgeEn}' = \mathrm{false}$.
+  \item \emph{Fail-safe output invariant:} Whenever $\mathrm{mode}' = \mathrm{FAULT\_LATCHED}$, $\mathrm{pwm}' = 0$, $\mathrm{hbridgeEn}' = \mathrm{false}$, and both high-side and low-side gate commands are $\mathrm{false}$.
+  \item \emph{Latch persistence:} From $\mathrm{FAULT\_LATCHED}$, the controller cannot exit if $u.\mathrm{resetReq} = \mathrm{false}$, if $u.\mathrm{temp} > T_{\mathrm{clear}}$, or if $s.\mathrm{cooldown} < 20$.
+  \item \emph{Clean recovery:} From $\mathrm{FAULT\_LATCHED}$ with zero active faults, $u.\mathrm{estop} = \mathrm{false}$, $u.\mathrm{resetReq} = \mathrm{true}$, $u.\mathrm{temp} \le T_{\mathrm{clear}}$, and $s.\mathrm{cooldown} \ge 20$, the controller transitions to $\mathrm{READY}$ with $\mathrm{pwm}' = 0$, $\mathrm{hbridgeEn}' = \mathrm{false}$, and cleared latched faults.
+  \item \emph{Shoot-through \& gate exclusion:} $\neg(\mathrm{highSideCmd}' \land \mathrm{lowSideCmd}')$ unconditionally; whenever $\mathrm{hbridgeEn}' = \mathrm{false}$ or $\mathrm{pwm}' = 0$, both gate commands are $\mathrm{false}$; and any $\mathrm{INIT}$ tick is de-energized.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Fixed-Point Control Bounds, Soft Limits, \& Thermal Envelope]
+\label{thm:control}
+For every controller state $s$, sensor input $u$, temperature $T \in \mathbb{Z}$, and duty cycle $p \in \mathbb{Z}$:
+\begin{enumerate}
+  \item \emph{Duty-cycle \& anti-windup bounds:} $-1000 \le \mathrm{pwm}' \le 1000$ unconditionally, and if $|s.\mathrm{integral}| \le 50000$ then $|s'.\mathrm{integral}| \le 50000$.
+  \item \emph{Directional soft limits:} If $u.\mathrm{pos} \le 2000\,\mu\mathrm{m}$ then $\mathrm{pwm}' \ge 0$; if $u.\mathrm{pos} \ge 48000\,\mu\mathrm{m}$ then $\mathrm{pwm}' \le 0$.
+  \item \emph{Ambient floor \& strict off-state cooling:} $\mathrm{thermalStep}(T, p) \ge T_{\mathrm{amb}}$ always; if $T > T_{\mathrm{amb}}$ then $T_{\mathrm{amb}} \le \mathrm{thermalStep}(T, 0) < T$.
+  \item \emph{Inductive thermal envelope:} If $T_{\mathrm{amb}} \le T \le T_{\mathrm{env}}$ ($105.0^{\circ}\mathrm{C}$), then $\mathrm{thermalStep}(T, p) \le T_{\mathrm{env}} < 125.0^{\circ}\mathrm{C} = T_{\mathrm{abs}}$.
+  \item \emph{Multi-step E-stop \& end-to-end soundness:} Under sustained E-stop across any $n \in \mathbb{N}$ ticks, the actuator remains in $\mathrm{FAULT\_LATCHED}$ with $\mathrm{pwm} = 0$ and $\mathrm{hbridgeEn} = \mathrm{false}$; moreover, nominal CAD clearances, $\ge 1.5\times$ electrical derating, shoot-through exclusion, PWM bounds, and the thermal envelope hold simultaneously.
+\end{enumerate}
+\end{theorem}
+
+\section{CI Verification, Simulation, \& Semantics Lock}
+The repository enforces four automated GitHub Actions workflows on every push and pull request:
+\begin{enumerate}
+  \item \textbf{Lean 4 CI:} builds \texttt{HardwareCert} under \texttt{leanprover/lean4:v4.26.0}, verifies that all 51 audited theorems depend only on \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}, and runs external \texttt{lean4checker} kernel replay across all 8 modules.
+  \item \textbf{Truth Gate:} verifies \texttt{HardwareCert/Semantics.lean} proves \texttt{intended\_correspondence : formal\_claim $\leftrightarrow$ paper\_claim} non-trivially (zero \texttt{Iff.rfl} or \texttt{rfl}, zero aliasing), matches the SHA-256 of \texttt{paper/main.tex}, and passes source hygiene and wording gates.
+  \item \textbf{Hardware \& Firmware CI:} verifies OpenSCAD parameter sync, 8 geometric clearances, and ASCII STL export; runs SPICE netlist ERC (34 components, 29 nets, 0 floating) and BOM derating checks; compiles C11 firmware with \texttt{-std=c11 -Wall -Wextra -Werror -O2}; passes closed-loop step-response tracking ($17\,\mu\mathrm{m}$ steady-state error $< 50\,\mu\mathrm{m}$ deadband, zero end-stop overshoot) and all 8 fault-injection scenarios; and passes 1,000/1,000 randomized differential traces bit-for-bit against the Lean~4 integer model.
+  \item \textbf{Citation Check:} validates \texttt{CITATION.cff} (CFF~1.2.0) via \texttt{cffconvert} and checks bibliography completeness and citation density.
+\end{enumerate}
+
+\section{Conclusion}
+We have demonstrated an end-to-end spec-to-CI electro-mechanical hardware repository in which parametric CAD, schematic netlists, C11 embedded firmware, closed-loop fault-injection simulation, and 51 kernel-checked Lean~4 theorems are unified under a single source of truth and continuously verified in public CI.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

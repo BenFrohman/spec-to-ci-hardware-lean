@@ -1,0 +1,75 @@
+{
+  "mcu": "STM32G431CBU6",
+  "pins": {
+    "PA0": {
+      "net": "I_SENSE_ADC",
+      "dir": "analog_in",
+      "desc": "Shunt current sense (INA240 gain 20)"
+    },
+    "PA1": {
+      "net": "TEMP_ADC",
+      "dir": "analog_in",
+      "desc": "NTC thermistor divider"
+    },
+    "PA2": {
+      "net": "VSENSE_ADC",
+      "dir": "analog_in",
+      "desc": "24V supply voltage sense (11:1 divider)"
+    },
+    "PA8": {
+      "net": "PWM_HS_A",
+      "dir": "pwm_out",
+      "desc": "H-bridge half-A high-side gate (250ns dead-time)"
+    },
+    "PB13": {
+      "net": "PWM_LS_A",
+      "dir": "pwm_out",
+      "desc": "H-bridge half-A low-side gate (250ns dead-time)"
+    },
+    "PA9": {
+      "net": "PWM_HS_B",
+      "dir": "pwm_out",
+      "desc": "H-bridge half-B high-side gate (250ns dead-time)"
+    },
+    "PB14": {
+      "net": "PWM_LS_B",
+      "dir": "pwm_out",
+      "desc": "H-bridge half-B low-side gate (250ns dead-time)"
+    },
+    "PB0": {
+      "net": "ESTOP_N",
+      "dir": "digital_in",
+      "desc": "Active-low hardware E-stop (10k pull-down)"
+    },
+    "PB1": {
+      "net": "ENDSTOP_MIN",
+      "dir": "digital_in",
+      "desc": "Lower mechanical end-stop switch"
+    },
+    "PB2": {
+      "net": "ENDSTOP_MAX",
+      "dir": "digital_in",
+      "desc": "Upper mechanical end-stop switch"
+    },
+    "PA6": {
+      "net": "ENC_A",
+      "dir": "timer_in",
+      "desc": "Quadrature encoder channel A"
+    },
+    "PA7": {
+      "net": "ENC_B",
+      "dir": "timer_in",
+      "desc": "Quadrature encoder channel B"
+    },
+    "PB5": {
+      "net": "WDT_KICK",
+      "dir": "digital_out",
+      "desc": "External watchdog strobe"
+    },
+    "NRST": {
+      "net": "WDT_RST_N",
+      "dir": "reset_in",
+      "desc": "Supervisor watchdog reset"
+    }
+  }
+}
