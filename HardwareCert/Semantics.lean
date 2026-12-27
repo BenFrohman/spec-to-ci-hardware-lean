@@ -8,7 +8,7 @@ import HardwareCert.ControlBounds
 # HardwareCert.Semantics (Truth Gate / Semantics Lock)
 
 Paper file: `paper/main.tex`
-Paper SHA-256: `df92cd360457c7ea12147ba843ad6bb70c489f9db950b1e4a6a5b864013a7c56`
+Paper SHA-256: `41f56dfc7f22b9085180090dc4fa5db729284b3494fe63bfe1c90795aa01dea2`
 
 This module defines `formal_claim` (the machine-checked Lean 4 development across
 CAD clearance, electrical derating, safety FSM, and control/thermal bounds) and
@@ -19,7 +19,7 @@ never referencing or aliasing `formal_claim`), and proves
 
 namespace HardwareCert
 
-/-- Aggregated machine-checked claims across all 20 theorem groups of HardwareCert. -/
+/-- Aggregated machine-checked claims across all 23 theorem groups of HardwareCert. -/
 def formal_claim : Prop :=
   -- 1. Axial cavity fit & >= 4mm assembly clearance
   ((nominalCad.strokeMm + nominalCad.carriageLenMm + 2 * nominalCad.endstopMarginMm <
@@ -142,11 +142,37 @@ def formal_claim : Prop :=
                   (controllerStep st inp).2.lowSideCmd = true)) ∧
     (∀ st inp, -pwmMax ≤ (controllerStep st inp).2.pwm ∧
                (controllerStep st inp).2.pwm ≤ pwmMax) ∧
-    (∀ t pwm, tAmbientDc ≤ t → t ≤ tEnvelopeDc → thermalStep t pwm ≤ tEnvelopeDc)))
+    (∀ t pwm, tAmbientDc ≤ t → t ≤ tEnvelopeDc → thermalStep t pwm ≤ tEnvelopeDc))) ∧
+  -- 21. Unscaled shunt-ADC product exceeds signed 32-bit range
+  (nominalElec.iTripMa * nominalElec.rShuntMohm * nominalElec.shuntAmpGain * nominalElec.adcMax >
+    2147483648) ∧
+  -- 22. Inductive thermal envelope stays strictly below the absolute maximum
+  (∀ t pwm, tAmbientDc ≤ t → t ≤ tEnvelopeDc → thermalStep t pwm < tAbsMaxDc) ∧
+  -- 23. Channel-specific fault trips: overcurrent, overtemperature, supply window, end-stops, watchdog/stuck sensor
+  ((∀ st inp, inp.currentMa ≥ iTripMa →
+      (controllerStep st inp).2.mode = .faultLatched ∧
+      (controllerStep st inp).2.pwm = 0 ∧
+      (controllerStep st inp).2.hbridgeEn = false) ∧
+   (∀ st inp, inp.tempDc ≥ tTripDc →
+      (controllerStep st inp).2.mode = .faultLatched ∧
+      (controllerStep st inp).2.pwm = 0 ∧
+      (controllerStep st inp).2.hbridgeEn = false) ∧
+   (∀ st inp, inp.vSupplyMv < vMinMv ∨ inp.vSupplyMv > vMaxMv →
+      (controllerStep st inp).2.mode = .faultLatched ∧
+      (controllerStep st inp).2.pwm = 0 ∧
+      (controllerStep st inp).2.hbridgeEn = false) ∧
+   (∀ st inp, inp.endstopMinHit = true ∨ inp.endstopMaxHit = true →
+      (controllerStep st inp).2.mode = .faultLatched ∧
+      (controllerStep st inp).2.pwm = 0 ∧
+      (controllerStep st inp).2.hbridgeEn = false) ∧
+   (∀ st inp, inp.watchdogTicks ≥ watchdogMaxTicks ∨ inp.sensorStuckTicks ≥ stuckMaxTicks →
+      (controllerStep st inp).2.mode = .faultLatched ∧
+      (controllerStep st inp).2.pwm = 0 ∧
+      (controllerStep st inp).2.hbridgeEn = false))
 
 /--
 Independent literal Lean transcription of Theorems 1--4 in `paper/main.tex`
-(path: `paper/main.tex`, SHA-256: `df92cd360457c7ea12147ba843ad6bb70c489f9db950b1e4a6a5b864013a7c56`, Sections 3--4, pp. 2--3).
+(path: `paper/main.tex`, SHA-256: `41f56dfc7f22b9085180090dc4fa5db729284b3494fe63bfe1c90795aa01dea2`, Sections 3--4, pp. 2--3).
 
 Verbatim English claims covered:
 - Theorem 1 (Parametric CAD Clearance & Non-Interference): axial cavity fit with >= 4 mm
@@ -165,6 +191,10 @@ Verbatim English claims covered:
   clamp [-1000, 1000], anti-windup clamp [-50000, 50000], directional soft-limit blocking,
   ambient lower bound and strict off-state cooling, inductive thermal envelope <= 105.0 C,
   multi-step E-stop safety, and end-to-end system soundness.
+- The unscaled shunt-ADC product 8000 * 20 * 20 * 4095 exceeds 2^31.
+- The inductive thermal envelope stays strictly below the 125.0 C absolute limit.
+- Each listed fault channel (overcurrent, overtemperature, supply window, end-stops,
+  watchdog timeout, stuck sensor) latches FAULT_LATCHED with pwm = 0 and hbridgeEn = false.
 -/
 def paper_claim : Prop :=
   -- P1. Axial cavity fit & clearance
@@ -267,7 +297,32 @@ def paper_claim : Prop :=
     (nominalElec.iTripMa * nominalElec.deratingNum ≤ nominalElec.iMosfetContMa * nominalElec.deratingDen) ∧
     (∀ s u, ¬ ((controllerStep s u).2.lowSideCmd = true ∧ (controllerStep s u).2.highSideCmd = true)) ∧
     (∀ s u, (controllerStep s u).2.pwm ≤ pwmMax ∧ -pwmMax ≤ (controllerStep s u).2.pwm) ∧
-    (∀ t p, tAmbientDc ≤ t → t ≤ tEnvelopeDc → tEnvelopeDc ≥ thermalStep t p)))
+    (∀ t p, tAmbientDc ≤ t → t ≤ tEnvelopeDc → tEnvelopeDc ≥ thermalStep t p))) ∧
+  -- P21. Unscaled shunt-ADC product exceeds signed 32-bit range
+  (2147483648 < nominalElec.iTripMa * nominalElec.rShuntMohm * nominalElec.shuntAmpGain * nominalElec.adcMax) ∧
+  -- P22. Inductive thermal envelope stays strictly below the absolute maximum
+  (∀ t p, tAmbientDc ≤ t → t ≤ tEnvelopeDc → tAbsMaxDc > thermalStep t p) ∧
+  -- P23. Channel-specific fault trips
+  ((∀ s u, u.currentMa ≥ iTripMa →
+      (controllerStep s u).2.hbridgeEn = false ∧
+      (controllerStep s u).2.pwm = 0 ∧
+      (controllerStep s u).2.mode = .faultLatched) ∧
+   (∀ s u, u.tempDc ≥ tTripDc →
+      (controllerStep s u).2.hbridgeEn = false ∧
+      (controllerStep s u).2.pwm = 0 ∧
+      (controllerStep s u).2.mode = .faultLatched) ∧
+   (∀ s u, u.vSupplyMv < vMinMv ∨ u.vSupplyMv > vMaxMv →
+      (controllerStep s u).2.hbridgeEn = false ∧
+      (controllerStep s u).2.pwm = 0 ∧
+      (controllerStep s u).2.mode = .faultLatched) ∧
+   (∀ s u, u.endstopMinHit = true ∨ u.endstopMaxHit = true →
+      (controllerStep s u).2.hbridgeEn = false ∧
+      (controllerStep s u).2.pwm = 0 ∧
+      (controllerStep s u).2.mode = .faultLatched) ∧
+   (∀ s u, u.watchdogTicks ≥ watchdogMaxTicks ∨ u.sensorStuckTicks ≥ stuckMaxTicks →
+      (controllerStep s u).2.hbridgeEn = false ∧
+      (controllerStep s u).2.pwm = 0 ∧
+      (controllerStep s u).2.mode = .faultLatched))
 
 theorem intended_correspondence : formal_claim ↔ paper_claim := by
   constructor
@@ -275,12 +330,12 @@ theorem intended_correspondence : formal_claim ↔ paper_claim := by
     rcases h with ⟨⟨h1a, h1b⟩, ⟨h2a, h2b⟩, ⟨h3a, h3b⟩, ⟨h4a, h4b⟩, h5, ⟨h6a, h6b⟩, ⟨h7a, h7b⟩,
       ⟨h8a, h8b⟩, ⟨h9a, ⟨h9b1, h9b2, h9b3, h9b4⟩, ⟨h9c1, h9c2, h9c3, h9c4⟩, h9d⟩,
       h10, h11, h12, ⟨h13a, h13b, h13c⟩, h14, ⟨h15a, h15b, h15c⟩, ⟨h16a, h16b⟩,
-      ⟨h17a, h17b⟩, ⟨h18a, h18b⟩, h19, ⟨h20a, ⟨he1, he2, he3, he4, he5, he6⟩⟩⟩
+      ⟨h17a, h17b⟩, ⟨h18a, h18b⟩, h19, ⟨h20a, ⟨he1, he2, he3, he4, he5, he6⟩⟩, h21, h22, ⟨h23a, h23b, h23c, h23d, h23e⟩⟩
     refine ⟨⟨h1a, h1b⟩, ⟨h2a, h2b.symm⟩, ⟨h3a, h3b⟩, ⟨h4a, h4b⟩, h5, ⟨h6a, h6b⟩,
       ⟨h7a.symm, h7b⟩, ⟨h8a, h8b⟩,
       ⟨h9a, ⟨h9b4, h9b3, h9b2, h9b1⟩, ⟨h9c4, h9c3, h9c2, h9c1⟩, h9d⟩, ?_, ?_, ?_,
       ⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨h17a, h17b⟩, ⟨h18a, ?_⟩, h19,
-      ⟨?_, ⟨he1, he2, he3, ?_, ?_, he6⟩⟩⟩
+      ⟨?_, ⟨he1, he2, he3, ?_, ?_, he6⟩⟩, h21, h22, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
     · intro s u he; have ⟨a, b, c⟩ := h10 s u he; exact ⟨c, b, a⟩
     · intro s u hne
       have hf : hasActiveFault u = true := (hasActiveFault_iff_mask_ne_zero u).mpr hne
@@ -301,16 +356,21 @@ theorem intended_correspondence : formal_claim ↔ paper_claim := by
     · intro n s us he; have ⟨a, b, c⟩ := h20a n s us he; exact ⟨c, b, a⟩
     · intro s u ⟨hl, hh⟩; exact he4 s u ⟨hh, hl⟩
     · intro s u; have ⟨a, b⟩ := he5 s u; exact ⟨b, a⟩
+    · intro s u hoc; have ⟨a, b, c⟩ := h23a s u hoc; exact ⟨c, b, a⟩
+    · intro s u hot; have ⟨a, b, c⟩ := h23b s u hot; exact ⟨c, b, a⟩
+    · intro s u hv; have ⟨a, b, c⟩ := h23c s u hv; exact ⟨c, b, a⟩
+    · intro s u hes; have ⟨a, b, c⟩ := h23d s u hes; exact ⟨c, b, a⟩
+    · intro s u hws; have ⟨a, b, c⟩ := h23e s u hws; exact ⟨c, b, a⟩
   · intro h
     rcases h with ⟨⟨h1a, h1b⟩, ⟨h2a, h2b⟩, ⟨h3a, h3b⟩, ⟨h4a, h4b⟩, h5, ⟨h6a, h6b⟩, ⟨h7a, h7b⟩,
       ⟨h8a, h8b⟩, ⟨h9a, ⟨h9b4, h9b3, h9b2, h9b1⟩, ⟨h9c4, h9c3, h9c2, h9c1⟩, h9d⟩,
       h10, h11, h12, ⟨h13a, h13b, h13c⟩, h14, ⟨h15a, h15b, h15c⟩, ⟨h16a, h16b⟩,
-      ⟨h17a, h17b⟩, ⟨h18a, h18b⟩, h19, ⟨h20a, ⟨he1, he2, he3, he4, he5, he6⟩⟩⟩
+      ⟨h17a, h17b⟩, ⟨h18a, h18b⟩, h19, ⟨h20a, ⟨he1, he2, he3, he4, he5, he6⟩⟩, h21, h22, ⟨h23a, h23b, h23c, h23d, h23e⟩⟩
     refine ⟨⟨h1a, h1b⟩, ⟨h2a, h2b.symm⟩, ⟨h3a, h3b⟩, ⟨h4a, h4b⟩, h5, ⟨h6a, h6b⟩,
       ⟨h7a.symm, h7b⟩, ⟨h8a, h8b⟩,
       ⟨h9a, ⟨h9b1, h9b2, h9b3, h9b4⟩, ⟨h9c1, h9c2, h9c3, h9c4⟩, h9d⟩, ?_, ?_, ?_,
       ⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨h17a, h17b⟩, ⟨h18a, ?_⟩, h19,
-      ⟨?_, ⟨he1, he2, he3, ?_, ?_, he6⟩⟩⟩
+      ⟨?_, ⟨he1, he2, he3, ?_, ?_, he6⟩⟩, h21, h22, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
     · intro s u he; have ⟨c, b, a⟩ := h10 s u he; exact ⟨a, b, c⟩
     · intro s u hf
       have hne : detectFaultMask u ≠ 0 := (hasActiveFault_iff_mask_ne_zero u).mp hf
@@ -331,6 +391,11 @@ theorem intended_correspondence : formal_claim ↔ paper_claim := by
     · intro n s us he; have ⟨c, b, a⟩ := h20a n s us he; exact ⟨a, b, c⟩
     · intro s u ⟨hh, hl⟩; exact he4 s u ⟨hl, hh⟩
     · intro s u; have ⟨b, a⟩ := he5 s u; exact ⟨a, b⟩
+    · intro s u hoc; have ⟨c, b, a⟩ := h23a s u hoc; exact ⟨a, b, c⟩
+    · intro s u hot; have ⟨c, b, a⟩ := h23b s u hot; exact ⟨a, b, c⟩
+    · intro s u hv; have ⟨c, b, a⟩ := h23c s u hv; exact ⟨a, b, c⟩
+    · intro s u hes; have ⟨c, b, a⟩ := h23d s u hes; exact ⟨a, b, c⟩
+    · intro s u hws; have ⟨c, b, a⟩ := h23e s u hws; exact ⟨a, b, c⟩
 
 theorem formal_claim_holds : formal_claim :=
   ⟨⟨cad_axial_cavity_fit_nominal, cad_axial_clearance_ge_four⟩,
@@ -355,7 +420,11 @@ theorem formal_claim_holds : formal_claim :=
    ⟨soft_limit_low_blocks_negative_pwm, soft_limit_high_blocks_positive_pwm⟩,
    ⟨thermal_step_ge_ambient, thermal_strict_decay_when_off⟩,
    thermal_envelope_invariant,
-   ⟨multi_step_estop_failsafe, end_to_end_system_soundness⟩⟩
+   ⟨multi_step_estop_failsafe, end_to_end_system_soundness⟩,
+   elec_unscaled_shunt_adc_product_exceeds_int32,
+   thermal_envelope_strictly_below_abs_max,
+   ⟨fsm_overcurrent_trips, fsm_overtemp_trips, fsm_voltage_out_of_range_trips,
+    fsm_endstop_hit_trips, fsm_watchdog_or_stuck_trips⟩⟩
 
 theorem paper_claim_holds : paper_claim :=
   intended_correspondence.mp formal_claim_holds

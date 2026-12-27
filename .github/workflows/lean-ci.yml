@@ -21,7 +21,7 @@ jobs:
       - name: Build HardwareCert library
         run: lake build
 
-      - name: Verify standard axioms across all 51 audited theorems
+      - name: Verify standard axioms across all 53 audited theorems
         run: |
           lake env lean HardwareCert/VerifyAxioms.lean > axiom-audit.log
           cat axiom-audit.log

@@ -11,13 +11,13 @@
 \title{\textbf{Spec-to-CI Verified Electro-Mechanical Actuator: Parametric CAD, Schematic Netlist, Embedded C Firmware, and Machine-Checked Safety Proofs in Lean 4}}
 \author{Benjamin Stanley Frohman\\
 \small ORCID: \href{https://orcid.org/0009-0006-7068-3718}{0009-0006-7068-3718} \quad $\cdot$ \quad \texttt{frohmanbenjamin@gmail.com}}
-\date{December 27, 2026 \quad (Version 1.0.0 \,---\, DOI reserved on Zenodo deposit)}
+\date{December 27, 2026 \quad (Version 1.0.0)\\[2pt]\small DOI: \href{https://doi.org/10.5281/zenodo.25696094}{10.5281/zenodo.25696094} \quad $\cdot$ \quad Concept DOI: \href{https://doi.org/10.5281/zenodo.25696093}{10.5281/zenodo.25696093}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Electro-mechanical hardware systems routinely suffer from drift across mechanical CAD, electrical schematics, embedded firmware, and safety documentation. We present \texttt{LACT-24V-50}, a complete spec-to-CI verified 24\,V closed-loop linear actuator and thermal-protected H-bridge controller whose parametric OpenSCAD assembly, SPICE/KiCad schematic netlist, bill of materials, bare-metal C11 fixed-point firmware, closed-loop electro-mechanical simulator, and pure Lean~4 (\texttt{v4.26.0}) formal proof core are synchronized from a single machine-readable specification and continuously verified in GitHub Actions. Across 48 machine-checked theorems (51 audited including the Semantics Lock) with zero \texttt{sorry}, zero custom axioms, and external \texttt{lean4checker} kernel replay, we prove mechanical cavity and fastener clearances, $\ge 1.5\times$ electrical derating and int32 ADC scaling non-overflow, 1-tick hardware E-stop dominance, 8-channel fault latching and cooldown-gated recovery, H-bridge shoot-through exclusion, bounded fixed-point PID duty-cycle and anti-windup limits, directional soft-limit blocking, strict off-state cooling, and an inductive discrete thermal envelope strictly below the $125.0^{\circ}\mathrm{C}$ absolute limit. Differential testing confirms bit-for-bit agreement across 1,000 randomized state transitions between the compiled C11 firmware and the formally verified integer model.
+Electro-mechanical hardware systems routinely suffer from drift across mechanical CAD, electrical schematics, embedded firmware, and safety documentation. We present \texttt{LACT-24V-50}, a complete spec-to-CI verified 24\,V closed-loop linear actuator and thermal-protected H-bridge controller whose parametric OpenSCAD assembly, SPICE/KiCad schematic netlist, bill of materials, bare-metal C11 fixed-point firmware, closed-loop electro-mechanical simulator, and pure Lean~4 (\texttt{v4.26.0}) formal proof core are synchronized from a single machine-readable specification and continuously verified in GitHub Actions. Across 50 machine-checked theorems (53 audited including the Semantics Lock) with zero \texttt{sorry}, zero custom axioms, and external \texttt{lean4checker} kernel replay, we prove mechanical cavity and fastener clearances, $\ge 1.5\times$ electrical derating and int32 ADC scaling non-overflow, 1-tick hardware E-stop dominance, 8-channel fault latching and cooldown-gated recovery, H-bridge shoot-through exclusion, bounded fixed-point PID duty-cycle and anti-windup limits, directional soft-limit blocking, strict off-state cooling, and an inductive discrete thermal envelope strictly below the $125.0^{\circ}\mathrm{C}$ absolute limit. Differential testing confirms bit-for-bit agreement across 1,000 randomized state transitions between the compiled C11 firmware and the formally verified integer model.
 \end{abstract}
 
 \section{Introduction}
@@ -29,7 +29,7 @@ This paper presents \texttt{LACT-24V-50} (\texttt{BenFrohman/spec-to-ci-hardware
   \item \textbf{Schematic Netlist \& BOM} (\texttt{eda/}): 24\,V$\to$5\,V$\to$3.3\,V power tree, 60\,V/15\,A N-MOSFET H-bridge with 250\,ns dead-time, Kelvin 20\,m$\Omega$ current-sense shunt, NTC thermistor, TVS/flyback diodes, hardware E-stop pull-down, and external watchdog supervisor, verified by automated Electrical Rule Check (ERC) and $\ge 1.5\times$ derating checks~\cite{horowitz2015art,mohan2003power}.
   \item \textbf{Embedded C11 Firmware} (\texttt{firmware/}): zero-floating-point fixed-point PID controller~\cite{astrom2008feedback} and deterministic 1-tick safety state machine compiled with \texttt{gcc -std=c11 -Wall -Wextra -Werror -O2}.
   \item \textbf{Closed-Loop Simulation \& Differential Testing} (\texttt{sim/}, \texttt{tests/}): step-response tracking, 8 fault-injection scenarios, and 1,000 randomized bit-for-bit differential checks against the exact integer transition function proved in Lean~4.
-  \item \textbf{Pure Lean~4 \texttt{v4.26.0} Formal Core} (\texttt{HardwareCert/}): 48 domain theorems plus a non-vacuous Truth Gate Semantics Lock (51 audited theorems total), built with zero external mathematical dependencies and replayed by \texttt{lean4checker}.
+  \item \textbf{Pure Lean~4 \texttt{v4.26.0} Formal Core} (\texttt{HardwareCert/}): 50 domain theorems plus a non-vacuous Truth Gate Semantics Lock (53 audited theorems total), built with zero external mathematical dependencies and replayed by \texttt{lean4checker}.
 \end{enumerate}
 
 \section{Single-Source Architecture \& Nominal Parameters}
@@ -116,14 +116,14 @@ For every controller state $s$, sensor input $u$, temperature $T \in \mathbb{Z}$
 \section{CI Verification, Simulation, \& Semantics Lock}
 The repository enforces four automated GitHub Actions workflows on every push and pull request:
 \begin{enumerate}
-  \item \textbf{Lean 4 CI:} builds \texttt{HardwareCert} under \texttt{leanprover/lean4:v4.26.0}, verifies that all 51 audited theorems depend only on \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}, and runs external \texttt{lean4checker} kernel replay across all 8 modules.
+  \item \textbf{Lean 4 CI:} builds \texttt{HardwareCert} under \texttt{leanprover/lean4:v4.26.0}, verifies that all 53 audited theorems depend only on \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}, and runs external \texttt{lean4checker} kernel replay across all 8 modules.
   \item \textbf{Truth Gate:} verifies \texttt{HardwareCert/Semantics.lean} proves \texttt{intended\_correspondence : formal\_claim $\leftrightarrow$ paper\_claim} non-trivially (zero \texttt{Iff.rfl} or \texttt{rfl}, zero aliasing), matches the SHA-256 of \texttt{paper/main.tex}, and passes source hygiene and wording gates.
   \item \textbf{Hardware \& Firmware CI:} verifies OpenSCAD parameter sync, 8 geometric clearances, and ASCII STL export; runs SPICE netlist ERC (34 components, 29 nets, 0 floating) and BOM derating checks; compiles C11 firmware with \texttt{-std=c11 -Wall -Wextra -Werror -O2}; passes closed-loop step-response tracking ($17\,\mu\mathrm{m}$ steady-state error $< 50\,\mu\mathrm{m}$ deadband, zero end-stop overshoot) and all 8 fault-injection scenarios; and passes 1,000/1,000 randomized differential traces bit-for-bit against the Lean~4 integer model.
   \item \textbf{Citation Check:} validates \texttt{CITATION.cff} (CFF~1.2.0) via \texttt{cffconvert} and checks bibliography completeness and citation density.
 \end{enumerate}
 
 \section{Conclusion}
-We have demonstrated an end-to-end spec-to-CI electro-mechanical hardware repository in which parametric CAD, schematic netlists, C11 embedded firmware, closed-loop fault-injection simulation, and 51 kernel-checked Lean~4 theorems are unified under a single source of truth and continuously verified in public CI.
+We have demonstrated an end-to-end spec-to-CI electro-mechanical hardware repository in which parametric CAD, schematic netlists, C11 embedded firmware, closed-loop fault-injection simulation, and 53 kernel-checked Lean~4 theorems are unified under a single source of truth and continuously verified in public CI.
 
 \bibliographystyle{plain}
 \bibliography{references}

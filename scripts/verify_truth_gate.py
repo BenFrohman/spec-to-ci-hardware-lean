@@ -147,8 +147,8 @@ def verify_axiom_log(log_path: Path) -> list[str]:
     matches = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", text, flags=re.S)
     no_ax = re.findall(r"'([^']+)'\s+does not depend on any axioms", text)
     total = len(matches) + len(no_ax)
-    if total < 51:
-        errors.append(f"Expected at least 51 audited theorems in axiom log, found {total}")
+    if total < 53:
+        errors.append(f"Expected at least 53 audited theorems in axiom log, found {total}")
     for thm, ax_str in matches:
         axioms = {a.strip() for a in ax_str.split(",") if a.strip()}
         extra = axioms - ALLOWED_AXIOMS

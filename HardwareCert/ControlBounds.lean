@@ -204,4 +204,11 @@ theorem end_to_end_system_soundness :
   exact ⟨cad_axial_cavity_fit_nominal, elec_voltage_derating_margin, elec_current_derating_margin,
     fsm_shoot_through_exclusion, pwm_always_bounded, thermal_envelope_invariant⟩
 
+theorem thermal_envelope_strictly_below_abs_max (t pwm : Int)
+    (hlo : tAmbientDc ≤ t) (hhi : t ≤ tEnvelopeDc) :
+    thermalStep t pwm < tAbsMaxDc := by
+  have henv : thermalStep t pwm ≤ tEnvelopeDc := thermal_envelope_invariant t pwm hlo hhi
+  have hlt : tEnvelopeDc < tAbsMaxDc := by decide
+  omega
+
 end HardwareCert

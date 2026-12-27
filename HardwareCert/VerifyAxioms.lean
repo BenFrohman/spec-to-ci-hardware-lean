@@ -21,7 +21,7 @@ import HardwareCert.Semantics
 #print axioms HardwareCert.cad_carriage_in_cavity_for_all_pos
 #print axioms HardwareCert.cad_all_nominal_invariants
 
--- ElectricalBudget (10)
+-- ElectricalBudget (11)
 #print axioms HardwareCert.elec_voltage_derating_margin
 #print axioms HardwareCert.elec_current_derating_margin
 #print axioms HardwareCert.elec_shunt_power_at_trip_exact
@@ -32,6 +32,7 @@ import HardwareCert.Semantics
 #print axioms HardwareCert.elec_voltage_window_ordered
 #print axioms HardwareCert.elec_thermal_thresholds_ordered
 #print axioms HardwareCert.elec_steady_state_thermal_margin
+#print axioms HardwareCert.elec_unscaled_shunt_adc_product_exceeds_int32
 
 -- SafetyFSM (15)
 #print axioms HardwareCert.fsm_estop_dominance
@@ -50,7 +51,7 @@ import HardwareCert.Semantics
 #print axioms HardwareCert.fsm_disabled_or_zero_pwm_gates_off
 #print axioms HardwareCert.fsm_init_tick_deenergized
 
--- ControlBounds (11)
+-- ControlBounds (12)
 #print axioms HardwareCert.clampInt_ge_lo
 #print axioms HardwareCert.clampInt_le_hi
 #print axioms HardwareCert.pwm_always_bounded
@@ -62,6 +63,7 @@ import HardwareCert.Semantics
 #print axioms HardwareCert.thermal_envelope_invariant
 #print axioms HardwareCert.multi_step_estop_failsafe
 #print axioms HardwareCert.end_to_end_system_soundness
+#print axioms HardwareCert.thermal_envelope_strictly_below_abs_max
 
 -- Semantics Lock (3)
 #print axioms HardwareCert.intended_correspondence

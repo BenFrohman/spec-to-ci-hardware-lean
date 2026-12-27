@@ -5,6 +5,7 @@ title: "Spec-to-CI Verified Electro-Mechanical Actuator: Parametric CAD, Schemat
 version: "1.0.0"
 date-released: "2026-12-27"
 license: Apache-2.0
+doi: "10.5281/zenodo.25696094"
 repository-code: "https://github.com/BenFrohman/spec-to-ci-hardware-lean"
 url: "https://github.com/BenFrohman/spec-to-ci-hardware-lean"
 authors:

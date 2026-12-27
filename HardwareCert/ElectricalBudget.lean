@@ -63,4 +63,9 @@ theorem elec_steady_state_thermal_margin :
       nominalElec.tTripDc := by
   decide
 
+theorem elec_unscaled_shunt_adc_product_exceeds_int32 :
+    nominalElec.iTripMa * nominalElec.rShuntMohm * nominalElec.shuntAmpGain * nominalElec.adcMax >
+      2147483648 := by
+  decide
+
 end HardwareCert
