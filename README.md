@@ -1,5 +1,7 @@
 # Spec-to-CI Verified Electro-Mechanical Actuator (`LACT-24V-50`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25696094.svg)](https://doi.org/10.5281/zenodo.25696094)
+
 [![Lean 4 CI](https://github.com/BenFrohman/spec-to-ci-hardware-lean/actions/workflows/lean-ci.yml/badge.svg)](https://github.com/BenFrohman/spec-to-ci-hardware-lean/actions/workflows/lean-ci.yml)
 [![Truth Gate](https://github.com/BenFrohman/spec-to-ci-hardware-lean/actions/workflows/truth-gate.yml/badge.svg)](https://github.com/BenFrohman/spec-to-ci-hardware-lean/actions/workflows/truth-gate.yml)
 [![Hardware & Firmware CI](https://github.com/BenFrohman/spec-to-ci-hardware-lean/actions/workflows/hardware-ci.yml/badge.svg)](https://github.com/BenFrohman/spec-to-ci-hardware-lean/actions/workflows/hardware-ci.yml)
